@@ -105,7 +105,7 @@ object Status {
         val ratings = Store.get(context).ratings()
         val checkIn = CheckIns.due(f.goodMornings, f.firstReading, today, s.checkInsDone)
         val update = s.updateVersion?.takeIf { Updater.newer(it, BuildConfig.VERSION_NAME) }
-        val lines = Today.lines(today, hour, f.readingToday, ratings, f.hasAnyData, checkIn, update)
+        val next = Today.next(today, hour, f.readingToday, ratings, f.hasAnyData, checkIn, update)
 
         val look = look(context)
         val (bg, ink, accent, muted) = when (look) {
@@ -115,20 +115,38 @@ object Status {
         }
         val v = RemoteViews(context.packageName, R.layout.widget_steady)
         v.setInt(R.id.widget_root, "setBackgroundResource", bg)
-        v.setTextColor(R.id.widget_title, accent)
-        v.setOnClickPendingIntent(R.id.widget_root, open(context, 30, false))
-        val rows = listOf(R.id.widget_row1, R.id.widget_row2, R.id.widget_row3)
-        rows.forEachIndexed { i, id ->
-            val line = lines.getOrNull(i)
-            if (line == null) { v.setViewVisibility(id, View.GONE); return@forEachIndexed }
-            v.setViewVisibility(id, View.VISIBLE)
-            // To-dos and alerts are bold: the difference must survive e-ink, where all text is black.
-            val bold = line.kind == Today.Kind.TODO || line.kind == Today.Kind.ALERT
-            val text = SpannableString(line.text).apply { if (bold) setSpan(StyleSpan(Typeface.BOLD), 0, length, 0) }
-            v.setTextViewText(id, text)
-            v.setTextColor(id, when (line.kind) { Today.Kind.TODO, Today.Kind.ALERT -> accent; Today.Kind.DONE -> ink; Today.Kind.INFO -> muted })
-            v.setOnClickPendingIntent(id, open(context, 31 + i, line.target == Today.Target.READING))
+        v.setOnClickPendingIntent(R.id.widget_root, open(context, 30, next.target == Today.Target.READING))
+
+        fun dot(id: Int, mark: Today.Mark) {
+            v.setImageViewResource(id, when (mark) {
+                Today.Mark.DONE -> R.drawable.widget_dot_done
+                Today.Mark.SKIPPED -> R.drawable.widget_dot_skipped
+                Today.Mark.OPEN -> R.drawable.widget_dot_open
+            })
+            v.setInt(id, "setColorFilter", if (mark == Today.Mark.DONE) ink else muted)
         }
+        dot(R.id.widget_dot_reading, next.reading)
+        dot(R.id.widget_dot_rating, next.rating)
+
+        v.setViewVisibility(R.id.widget_badge, if (next.badge == null) View.GONE else View.VISIBLE)
+        v.setTextViewText(R.id.widget_badge, next.badge?.let { "! $it" } ?: "")
+        v.setTextColor(R.id.widget_badge, accent)
+
+        v.setImageViewResource(R.id.widget_icon, when (next.icon) {
+            Today.Icon.READING -> R.drawable.widget_sun
+            Today.Icon.RATING -> R.drawable.widget_moon
+            Today.Icon.ALERT -> R.drawable.widget_alert
+            Today.Icon.DONE -> R.drawable.widget_done
+        })
+        v.setInt(R.id.widget_icon, "setColorFilter", if (next.urgent) accent else muted)
+
+        // Something to do now is bold: the difference must survive e-ink, where all text is black.
+        val title = SpannableString(next.title).apply { if (next.urgent) setSpan(StyleSpan(Typeface.BOLD), 0, length, 0) }
+        v.setTextViewText(R.id.widget_title, title)
+        v.setTextColor(R.id.widget_title, if (next.urgent) accent else ink)
+        v.setViewVisibility(R.id.widget_detail, if (next.detail == null) View.GONE else View.VISIBLE)
+        v.setTextViewText(R.id.widget_detail, next.detail ?: "")
+        v.setTextColor(R.id.widget_detail, muted)
         return v
     }
 

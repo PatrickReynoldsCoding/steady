@@ -4,13 +4,33 @@ import com.patrickreynolds.steady.analysis.Rating
 import java.time.LocalDate
 
 /**
- * What needs doing right now, in a few short lines: the home-screen widget shows these. Pure, so
- * it can be tested; [Status] fills it in from the phone.
+ * The one thing that needs doing right now: the home-screen widget shows it. Pure, so it can be
+ * tested; [Status] fills it in from the phone.
  */
 object Today {
-    enum class Kind { TODO, DONE, INFO, ALERT }
-    data class Line(val kind: Kind, val text: String, val target: Target)
     enum class Target { READING, RATING, HOME }
+
+    /** The picture beside the title. */
+    enum class Icon { READING, RATING, ALERT, DONE }
+
+    /** One of the two dots at the top: the morning reading, then the evening rating. */
+    enum class Mark { DONE, SKIPPED, OPEN }
+
+    /**
+     * The one thing the widget shows. [urgent] is something to do now (accent, bold); otherwise
+     * the day is calm. [badge] is a short note about a check-in or update when the title is busy
+     * with something else.
+     */
+    data class Next(
+        val icon: Icon,
+        val title: String,
+        val detail: String?,
+        val urgent: Boolean,
+        val target: Target,
+        val reading: Mark,
+        val rating: Mark,
+        val badge: String?,
+    )
 
     /** Before this hour the evening question is about yesterday (if it was missed). Matches the home screen. */
     const val RATE_TODAY_FROM_HOUR = 16
@@ -27,7 +47,7 @@ object Today {
         }
     }
 
-    fun lines(
+    fun next(
         today: LocalDate,
         hour: Int,
         readingDone: Boolean,
@@ -35,27 +55,38 @@ object Today {
         hasAnyData: Boolean,
         checkIn: CheckIns.CheckIn?,
         updateVersion: String?,
-    ): List<Line> = buildList {
-        add(
-            when {
-                readingDone -> Line(Kind.DONE, "✓ Morning reading done", Target.HOME)
-                hour < MORNING_UNTIL_HOUR -> Line(Kind.TODO, "○ Morning reading", Target.READING)
-                else -> Line(Kind.INFO, "No morning reading today. That's fine.", Target.HOME)
-            }
-        )
+    ): Next {
+        val readingOpen = !readingDone && hour < MORNING_UNTIL_HOUR
         val ask = askDate(today, hour, ratings, hasAnyData)
         val rated = ratings[today]
-        add(
-            when {
-                ask == today -> Line(Kind.TODO, "○ Rate today", Target.RATING)
-                ask != null -> Line(Kind.TODO, "○ Rate yesterday", Target.RATING)
-                rated != null -> Line(Kind.DONE, "✓ Today: ${rated.label}", Target.HOME)
-                else -> Line(Kind.INFO, "Rate today this evening", Target.HOME)
-            }
-        )
-        when {
-            checkIn != null -> add(Line(Kind.ALERT, "! Check-in ${checkIn.number} is due", Target.HOME))
-            updateVersion != null -> add(Line(Kind.ALERT, "! Update ready: $updateVersion", Target.HOME))
+        val alert = checkIn?.let { "Check-in ${it.number} is due" } ?: updateVersion?.let { "Update ready: $it" }
+        val badge = when {
+            checkIn != null -> "Check-in"
+            updateVersion != null -> "Update"
+            else -> null
+        }
+        val reading = when {
+            readingDone -> Mark.DONE
+            readingOpen -> Mark.OPEN
+            else -> Mark.SKIPPED
+        }
+        val rating = if (rated != null) Mark.DONE else Mark.OPEN
+
+        fun make(icon: Icon, title: String, detail: String?, urgent: Boolean, target: Target) =
+            Next(icon, title, detail, urgent, target, reading, rating, badge.takeIf { icon != Icon.ALERT })
+
+        return when {
+            readingOpen -> make(
+                Icon.READING, "Morning reading", if (ask != null && ask != today) "Then rate yesterday" else null, true, Target.READING,
+            )
+            ask != null -> make(
+                Icon.RATING, if (ask == today) "Rate today" else "Rate yesterday",
+                if (readingDone) null else "No reading today. That's fine.", true, Target.RATING,
+            )
+            alert != null -> make(Icon.ALERT, alert, null, true, Target.HOME)
+            rated != null -> make(Icon.DONE, "All done", "Today: ${rated.label}", false, Target.HOME)
+            readingDone -> make(Icon.DONE, "Reading done", "Rate this evening", false, Target.HOME)
+            else -> make(Icon.DONE, "That's fine", "No reading today. Rate this evening.", false, Target.HOME)
         }
     }
 }

@@ -41,9 +41,9 @@ What it shows:
 
 ## Also in 0.3.0
 
-- **Widget** (`Status.kt`, `Today.kt`): up to three lines of what needs doing (morning reading,
-  rating, a check-in or update). Settings → Widget → *Add to home screen*. Redrawn on every data
-  change, when the app opens, and by alarms at midnight, noon and 4 pm.
+- **Widget** (`Status.kt`, `Today.kt`): 2×1. Two dots (reading, rating) and the one thing to do now,
+  with a small badge for a check-in or update. Settings → Widget → *Add to home screen*. Redrawn on every
+  data change, when the app opens, and by alarms at midnight, noon and 4 pm.
 - **Check-in notification**: one notification when a check-in becomes due (once each).
 - **E-ink look** (Settings → Look), after focus-tracker's E-ink theme: black on white, 3 dp
   borders, no colour (crash days hatched densely, bad days lightly, your normal as dashed lines,
