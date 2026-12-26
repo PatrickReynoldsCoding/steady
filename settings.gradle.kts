@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "steady"
 include(":app")
+include(":wear")   // the Wear OS watch app: see WATCH.md

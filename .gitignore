@@ -7,3 +7,5 @@ local.properties
 captures/
 # Exported health data for check-ins. Never committed.
 my-data/
+# Samsung Health Sensor SDK: Samsung licence, download it yourself (WATCH.md). Never committed.
+wear/libs/

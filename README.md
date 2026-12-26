@@ -74,6 +74,10 @@ What it shows:
     gradle testDebugUnitTest      # analysis, parser and step tests
     gradle assembleDebug
     gradle assembleRelease        # signed if a key is set up (STEADY_SIGNING, see app/build.gradle.kts)
+    gradle :wear:assembleDebug    # the watch app (see WATCH.md)
+
+The watch app has the same app ID as the phone app. Never attach `wear-*.apk` to a GitHub release:
+the phone's updater would try to install it.
 
 ## Updates and releases
 
