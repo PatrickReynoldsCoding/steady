@@ -1,4 +1,4 @@
-# Watch test: Steady watch 0.2.2
+# Watch test: Steady watch 0.2.3
 
 On a Galaxy Watch 5 Pro. Three days and three nights. Nothing to write down.
 

@@ -24,9 +24,7 @@ after installing (reinstalling after an uninstall clears them):
 
 Tested on a Watch 5 Pro (Wear OS 6): monitoring comes back by itself after a kill, a watch restart and an update.
 
-**Known limit: late buzzes.** With the screen off, readings can be held back and handed over in batches. The longest
-wait seen was over 5 minutes, until the app was opened. Nearly all readings are still recorded, but a buzz
-can come late by the same amount.
+Heart rate comes from the watch's wake-up sensor since 0.2.3, so buzzes are not late: see below.
 
 ## Sleep HRV
 
@@ -43,14 +41,29 @@ Settings → **Sleep HRV** (*Works*, or what is wrong).
    10 times, tap **Developer mode**, agree, turn it on. An app Samsung has not approved gets a policy
    error without it.
 
-## Which Health Services mode
+## Which heart-rate source
+
+**Chosen since 0.2.3: the wake-up heart-rate sensor** (`TYPE_HEART_RATE`, wake-up version). One reading a second,
+handed over at most about 20 s late, because the sensor itself wakes the watch. Before that Steady used Health
+Services' MeasureClient. Measured on a Watch 5 Pro, screen off:
+
+| Source | How late readings arrived |
+|---|---|
+| MeasureClient | median 5 min, up to 10 min |
+| MeasureClient with a wake lock | nothing arrived in 4 min |
+| Wake-up sensor | up to 6 s; Steady's minute lines written within 2 s |
+
+MeasureClient is still the fallback for a watch without a wake-up heart-rate sensor. `DelayProbeService` (debug
+builds only) made these measurements. Battery use of the new source is not measured yet.
+
+What was considered before:
 
 - **Passive monitoring**: cheapest, made for all day. But readings are batched and arrive "when
   buffers are full or the user looks at the screen"; Google says don't assume any interval, and some
   watches only measure every 10 minutes. A 2-minute buzz could be many minutes late.
 - **Exercise**: a workout. Only one at a time on the whole watch (a Samsung Health workout would end
   it), and with the screen off data comes in batches (up to ~150 s) unless a battery-costly 5 s mode is on.
-- **MeasureClient in a foreground service (chosen)**: about one reading a second, no workout. Can be delivered in
+- **MeasureClient in a foreground service (used until 0.2.3)**: about one reading a second, no workout. Can be delivered in
   batches with the screen off (see "Known limit" above).
   **Cost:** it keeps the sensor fast and wakes the watch every second. Google and Samsung mean it for
   short use with the app on screen, so all day is off-label: battery life will be noticeably shorter than
