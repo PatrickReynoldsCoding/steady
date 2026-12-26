@@ -21,8 +21,8 @@ android {
         applicationId = "com.patrickreynolds.steady"   // same as the phone app, for the Data Layer later
         minSdk = 30          // Wear OS 3, the oldest the Galaxy Watch 5 Pro ran
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
     }
     signingConfigs {
         if (signingProps.isNotEmpty()) create("release") {

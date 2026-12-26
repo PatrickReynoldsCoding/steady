@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <application>
+        <!-- Debug builds only, started over adb: times how late each heart-rate source delivers. -->
+        <service
+            android:name=".DelayProbeService"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:foregroundServiceType="health" />
+    </application>
+</manifest>

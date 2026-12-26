@@ -25,7 +25,9 @@ import com.patrickreynolds.steady.wear.sensor.BeatSource
 import com.patrickreynolds.steady.wear.sensor.DemoHeartRateSource
 import com.patrickreynolds.steady.wear.sensor.HealthServicesHeartRateSource
 import com.patrickreynolds.steady.wear.sensor.HeartRateEvent
+import com.patrickreynolds.steady.wear.sensor.HeartRateSource
 import com.patrickreynolds.steady.wear.sensor.SamsungBeatSource
+import com.patrickreynolds.steady.wear.sensor.WakeUpHeartRateSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,9 +125,14 @@ class HeartService : Service() {
         launch { recordSleepBeats(prefs) }
         prefs.settings.map { it.demo }.distinctUntilChanged()
             .flatMapLatest { demo ->
-                if (demo) DemoHeartRateSource().events() else HealthServicesHeartRateSource(this@HeartService).events()
+                if (demo) DemoHeartRateSource().events() else wristSource().events()
             }
             .collect { event -> handle(event, watch) }
+    }
+
+    private fun wristSource(): HeartRateSource {
+        val wakeUp = WakeUpHeartRateSource(this)
+        return if (wakeUp.available) wakeUp else HealthServicesHeartRateSource(this)
     }
 
     private fun handle(event: HeartRateEvent, watch: CeilingWatch) {
