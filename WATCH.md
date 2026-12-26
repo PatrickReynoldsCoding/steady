@@ -20,6 +20,12 @@ after installing (reinstalling after an uninstall clears them):
 
     adb shell dumpsys deviceidle whitelist +com.patrickreynolds.steady
     adb shell pm grant com.patrickreynolds.steady android.permission.BODY_SENSORS_BACKGROUND
+    adb shell pm grant com.patrickreynolds.steady android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND   # Wear OS 6
+
+Tested on a Watch 5 Pro (Wear OS 6): monitoring comes back by itself after a kill, a watch restart and an update.
+
+**Known limit: late buzzes.** With the screen off the watch sleeps and hands readings over in batches, up to
+a few minutes late. The record stays complete, but a buzz can come late by the same amount.
 
 ## Sleep HRV
 
@@ -43,7 +49,8 @@ Settings → **Sleep HRV** (*Works*, or what is wrong).
   watches only measure every 10 minutes. A 2-minute buzz could be many minutes late.
 - **Exercise**: a workout. Only one at a time on the whole watch (a Samsung Health workout would end
   it), and with the screen off data comes in batches (up to ~150 s) unless a battery-costly 5 s mode is on.
-- **MeasureClient in a foreground service (chosen)**: about one reading a second, not batched, no workout.
+- **MeasureClient in a foreground service (chosen)**: about one reading a second, no workout. Delivered in
+  batches while the watch sleeps (see "Known limit" above).
   **Cost:** it keeps the sensor fast and wakes the watch every second. Google and Samsung mean it for
   short use with the app on screen, so all day is off-label: battery life will be noticeably shorter than
   Samsung Health's own all-day heart rate, and Samsung could slow it with the screen off. Unknown until
